@@ -1,155 +1,284 @@
-# Building an IMS Core Network from Scratch
+# Déploiement d'un cœur de réseau IMS avec Kamailio et PyHSS
 
-### An Open-Source IMS Deployment on Ubuntu 24.04 — Without Docker
+**Projet de mise en place d'une infrastructure IMS sous Ubuntu 24.04, sans Docker.**
 
-## About This Project
+Ce dépôt présente le travail de déploiement, de configuration et de test d'un cœur de réseau **IP Multimedia Subsystem (IMS)** reposant sur des technologies open source.
 
-This repository documents my hands-on implementation of an IP Multimedia Subsystem (IMS) Core Network using open-source telecommunications technologies.
+L'objectif est de mettre en place les principales fonctions d'un réseau IMS, de comprendre leurs interactions et de vérifier l'établissement d'une communication entre deux abonnés IMS.
 
-The project started with a practical objective: **build an IMS environment from scratch, understand how its different components communicate, and demonstrate the establishment of communication between IMS subscribers.**
+Le déploiement a été réalisé directement sur une machine virtuelle Ubuntu, avec installation et configuration des différents services.
 
-Rather than deploying a ready-made containerized solution, I chose to install and configure the components directly on Ubuntu 24.04. This approach allowed me to work closer to the actual services, their configuration files, databases, signaling interfaces and interconnections.
+---
 
-This repository is both the result of that implementation and a technical record of the work carried out.
+## 1. Présentation du projet
 
-## 1. The IMS Environment
+L'IMS est une architecture de réseau permettant la fourniture de services multimédias fondés notamment sur le protocole SIP (Session Initiation Protocol).
 
-The deployed environment brings together the main functional entities of an IMS Core.
+Ce projet consiste à déployer un environnement IMS comprenant les principales entités fonctionnelles :
 
-| Network element | Implementation | Purpose |
-|---|---|---|
-| P-CSCF | Kamailio | First point of contact for IMS clients |
-| I-CSCF | Kamailio | Interrogates the HSS and selects an S-CSCF |
-| S-CSCF | Kamailio | Handles subscriber registration and session control |
-| HSS | PyHSS | Stores subscriber information and handles authentication-related operations |
-| Media handling | RTPengine | Provides RTP media handling for SIP sessions |
-| DNS | Bind9 | Resolves IMS network domains and hosts |
-| Database | MariaDB | Stores IMS-related information |
+- **P-CSCF** : point de contact entre les terminaux IMS et le cœur de réseau.
+- **I-CSCF** : interroge le HSS et participe à la sélection du S-CSCF.
+- **S-CSCF** : assure le contrôle des sessions et la gestion de l'enregistrement des abonnés.
+- **HSS** : conserve les informations des abonnés et participe aux procédures d'authentification.
+- **RTPengine** : assure les fonctions de relais et de gestion des flux multimédias.
+- **DNS** : permet la résolution des noms des différentes entités IMS.
+- **MariaDB** : assure le stockage des données utilisées par les composants concernés.
 
-**Main software environment:** Ubuntu 24.04 LTS  
-**Kamailio version:** 6.1.5  
-**Deployment approach:** Native installation, without Docker.
+## 2. Environnement technique
 
-### IMS Core Architecture
-
-The following diagram illustrates the architecture of the deployed IMS environment.
-
-![IMS Core Network Architecture](documentation/images/ims_core_network.jpeg)
-
-## 2. How the Components Work Together
-
-The implementation focuses on the interaction between the IMS control functions and the subscriber database.
-
-The three Kamailio instances have separate responsibilities:
-
-- **P-CSCF:** receives SIP signaling from IMS clients.
-- **I-CSCF:** communicates with the HSS to identify the appropriate serving CSCF.
-- **S-CSCF:** provides the central session control functionality.
-
-PyHSS provides the subscriber database and Diameter functionality required by the IMS environment.
-
-Bind9 provides the domain name resolution used by the different IMS entities.
-
-RTPengine is integrated into the Kamailio environment to handle media-related operations during calls.
-
-## 3. Implementation Work
-
-The work was carried out progressively, following an IMS deployment procedure and validating the different components along the way.
-
-The main implementation activities included:
-
-- Preparing the Ubuntu 24.04 environment.
-- Building and installing Kamailio.
-- Configuring three independent Kamailio instances.
-- Preparing the MariaDB databases.
-- Installing and configuring PyHSS.
-- Establishing Diameter communication between Kamailio and the HSS.
-- Configuring the IMS DNS domain with Bind9.
-- Installing and integrating RTPengine.
-- Developing a Python-based SIP call testing procedure.
-- Investigating the signaling and media paths.
-
-An important part of this work was troubleshooting configuration and integration problems rather than simply installing the software.
-
-### Network Listening Ports
-
-The following screenshot shows the listening ports of the IMS components.
-
-![IMS Listening Ports](documentation/images/ims_listening_ports.jpeg)
-
-### IMS Services Status
-
-The following screenshot presents the status of the IMS services.
-
-![IMS Services Status](documentation/images/ims_services_status.jpeg)
-
-## 4. Functional Testing
-
-To verify the implementation, I used two test subscribers:
-
-- **Alice:** originating subscriber.
-- **Bob:** destination subscriber.
-
-The call testing procedure was designed to observe the SIP signaling exchanged during call establishment.
-
-### Bob Preparing for the Call
-
-![Bob Is Getting Ready for the Call](documentation/images/bob_is_getting_ready_for_the_call.jpeg)
-
-### Observed SIP Signaling
-
-During a successful signaling test, the following responses were observed:
-
-| SIP response | Meaning |
+| Élément | Configuration |
 |---|---|
-| 100 Trying | Request received and being processed |
-| 180 Ringing | Destination is being alerted |
-| 200 OK | Call accepted |
+| Système d'exploitation | Ubuntu 24.04 LTS |
+| Environnement | Machine virtuelle |
+| Déploiement | Installation native, sans Docker |
+| Serveur SIP | Kamailio 6.1.5 |
+| Serveur HSS | PyHSS |
+| Relais média | RTPengine |
+| Serveur DNS | Bind9 |
+| Système de base de données | MariaDB |
+| Protocole de signalisation | SIP |
+| Protocole d'interconnexion HSS-CSCF | Diameter |
 
-The call dialog information, including Contact and Record-Route, was also inspected.
-
-### SIP Call Test
-
-The following screenshot illustrates the SIP communication test between Alice and Bob.
-
-![Alice Bob Call Test](documentation/images/the_call.jpeg)
-
-### Current Implementation Status
-
-| Component or functionality | Result |
-|---|---|
-| Kamailio P-CSCF | Running |
-| Kamailio I-CSCF | Configuration validated |
-| Kamailio S-CSCF | Configuration validated |
-| PyHSS | Running |
-| Diameter connection to HSS | Established |
-| MariaDB | Configured |
-| Bind9 | Configured |
-| RTPengine | Running and detected by Kamailio |
-| SIP signaling between Alice and Bob | Successful |
-| End-to-end RTP audio transport | Still under investigation |
-
-**Important technical distinction:** Successful SIP signaling does not automatically demonstrate successful audio transmission. Although RTPengine is running and integrated, the end-to-end audio path has not yet been validated. This remains an active part of the project.
-
-## 5. Repository Contents
-
-The repository is intended to organize the actual implementation materials into the following areas:
+### Domaine IMS
 
 ```text
-IMS-Core-Network/
+ims.mnc001.mcc001.3gppnetwork.org
+```
+
+### Architecture du réseau IMS
+
+L'architecture mise en place est illustrée ci-dessous.
+
+![Architecture du cœur de réseau IMS](documentation/images/ims_core_network.jpeg)
+
+## 3. Architecture et rôle des composants
+
+### 3.1. Kamailio : les fonctions CSCF
+
+Trois instances distinctes de Kamailio sont utilisées pour assurer les fonctions principales du cœur IMS.
+
+| Entité | Port SIP | Port Diameter | Fonction |
+|---|---:|---:|---|
+| P-CSCF | 5060 | 3871 | Point d'entrée SIP des abonnés |
+| I-CSCF | 4060 | 3869 | Interrogation du HSS et sélection du S-CSCF |
+| S-CSCF | 6060 | 3870 | Enregistrement, authentification et contrôle des sessions |
+
+Les trois instances communiquent avec les autres composants selon les procédures IMS configurées.
+
+Les fichiers de configuration correspondants se trouvent dans :
+
+```text
+kamailio/kamailio/pcscf/
+kamailio/kamailio/icscf/
+kamailio/kamailio/scscf/
+```
+
+### 3.2. PyHSS : Home Subscriber Server
+
+PyHSS joue le rôle de HSS dans l'architecture.
+
+Il conserve les informations nécessaires à la gestion des abonnés et participe aux procédures d'authentification et d'enregistrement IMS.
+
+| Service | Port |
+|---|---:|
+| Diameter | 3868 |
+| API | 8080 |
+
+Les fichiers et ressources de PyHSS sont organisés dans le dossier :
+
+```text
+pyhss/
+```
+
+### 3.3. MariaDB : gestion des bases de données
+
+MariaDB assure le stockage des données utilisées par les composants IMS.
+
+Les bases de données Kamailio présentes dans le déploiement sont :
+
+- `pcscf`
+- `icscf`
+- `SCSCF`
+
+Les fichiers SQL du projet sont regroupés dans :
+
+```text
+database/
+```
+
+### 3.4. Bind9 : résolution DNS
+
+Bind9 assure la résolution DNS des noms associés au domaine IMS et aux différentes entités du réseau.
+
+Les fichiers de configuration DNS sont disponibles dans :
+
+```text
+dns/
+```
+
+### 3.5. RTPengine : gestion des flux multimédias
+
+RTPengine est intégré à Kamailio pour assurer les fonctions de traitement et de relais des flux RTP.
+
+| Paramètre | Valeur |
+|---|---|
+| Interface de contrôle | UDP |
+| Adresse de contrôle | 127.0.0.1 |
+| Port de contrôle | 2223 |
+| Plage de ports RTP | 30000–40000 |
+
+Le fichier de configuration fourni dans le dépôt est :
+
+```text
+rtpengine/rtpengine.conf
+```
+
+**État de validation :** RTPengine est démarré et détecté par Kamailio. Cependant, la transmission audio de bout en bout entre les deux abonnés n'est pas encore validée.
+
+## 4. Déploiement et configuration
+
+Le déploiement a été réalisé progressivement sur Ubuntu 24.04.
+
+Les principales opérations effectuées sont les suivantes :
+
+1. Préparation de l'environnement Ubuntu.
+2. Installation et compilation de Kamailio.
+3. Mise en place des trois instances P-CSCF, I-CSCF et S-CSCF.
+4. Préparation des bases de données MariaDB.
+5. Installation et configuration de PyHSS.
+6. Configuration des échanges Diameter entre les CSCF et le HSS.
+7. Configuration du domaine IMS avec Bind9.
+8. Installation et configuration de RTPengine.
+9. Intégration des composants et vérification de leur fonctionnement.
+10. Réalisation des tests d'enregistrement et de communication SIP.
+
+Les fichiers de configuration présents dans ce dépôt correspondent aux différents composants du laboratoire. Ils constituent les références de configuration du projet.
+
+### Attention avant reproduction
+
+Les configurations sont adaptées à l'environnement de réalisation. Une reproduction sur une autre machine nécessite notamment de vérifier et d'adapter :
+
+- les adresses IP ;
+- les interfaces réseau ;
+- les noms d'hôtes et paramètres DNS ;
+- les paramètres de connexion aux bases de données ;
+- les identifiants et paramètres locaux des services.
+
+Les valeurs de démonstration ne doivent pas être considérées comme universelles.
+
+## 5. Vérification des services
+
+Les captures suivantes présentent des éléments de vérification de l'environnement déployé.
+
+### 5.1. Services IMS
+
+![État des services IMS](documentation/images/ims_services_status.jpeg)
+
+### 5.2. Ports en écoute
+
+![Ports en écoute des composants IMS](documentation/images/ims_listening_ports.jpeg)
+
+Ces vérifications permettent notamment d'observer les services et les ports associés aux composants de l'architecture.
+
+## 6. Tests fonctionnels
+
+Les tests ont été réalisés avec deux abonnés IMS :
+
+- **Alice** : abonné à l'origine de l'appel.
+- **Bob** : abonné destinataire de l'appel.
+
+L'objectif était de vérifier l'enregistrement des abonnés et le déroulement de la signalisation SIP lors d'un appel.
+
+### 6.1. Enregistrement des abonnés
+
+Les procédures d'enregistrement IMS-AKA d'Alice et de Bob ont abouti à des réponses `200 OK`.
+
+Le S-CSCF intervient dans la procédure d'enregistrement et fournit notamment les informations de routage de service.
+
+### 6.2. Préparation de Bob
+
+La capture suivante présente l'état du terminal de Bob avant la communication.
+
+![Bob prêt à recevoir l'appel](documentation/images/bob_is_getting_ready_for_the_call.jpeg)
+
+### 6.3. Établissement de l'appel SIP
+
+Un appel a été effectué entre Alice et Bob.
+
+Les principales réponses SIP observées sont :
+
+| Réponse SIP | Signification |
+|---|---|
+| `100 Trying` | La requête est reçue et en cours de traitement. |
+| `180 Ringing` | Le terminal destinataire est alerté. |
+| `200 OK` | L'appel est accepté. |
+
+La réception de ces réponses, suivie de l'envoi de l'ACK, confirme le déroulement réussi de la signalisation de l'appel.
+
+La capture ci-dessous présente le test de communication entre Alice et Bob.
+
+![Test d'appel SIP entre Alice et Bob](documentation/images/the_call.jpeg)
+
+### 6.4. Bilan des tests
+
+| Fonctionnalité | Résultat |
+|---|---|
+| Déploiement des trois fonctions CSCF | Réalisé |
+| Enregistrement IMS-AKA d'Alice | Réussi |
+| Enregistrement IMS-AKA de Bob | Réussi |
+| Communication Diameter avec le HSS | Établie |
+| Fonctionnement de PyHSS | Vérifié |
+| Intégration de RTPengine | Vérifiée |
+| Signalisation SIP entre Alice et Bob | Réussie |
+| Transmission audio RTP de bout en bout | Non encore validée |
+
+**Important :** la réussite de la signalisation SIP ne signifie pas nécessairement que le transport audio fonctionne. Dans ce projet, l'établissement du dialogue SIP entre Alice et Bob est réussi, mais la transmission audio de bout en bout reste à finaliser.
+
+## 7. Organisation du dépôt
+
+Le dépôt est organisé par composant afin de faciliter la consultation des fichiers et la compréhension de l'architecture.
+
+```text
+IMS-CORE-NETWORK/
 │
 ├── README.md
+│
+├── database/
+│   ├── ims-databases-schema.sql
+│   ├── ims-databases.sql
+│   └── README.md
+│
+├── dns/
+│   ├── ims.mnc001.mcc001.3gppnetwork.org
+│   ├── named.conf.local
+│   ├── named.conf.options
+│   └── README.md
+│
 ├── kamailio/
-│   ├── pcscf/
-│   ├── icscf/
-│   └── scscf/
+│   ├── README.md
+│   └── kamailio/
+│       ├── pcscf/
+│       ├── icscf/
+│       └── scscf/
 │
 ├── pyhss/
+│   ├── README.md
+│   ├── config.yaml.example
+│   ├── requirements.txt
+│   ├── pyproject.toml
+│   ├── lib/
+│   ├── services/
+│   ├── docs/
+│   └── tests/
+│
 ├── rtpengine/
-├── dns/
-├── database/
-├── scripts/
+│   ├── README.md
+│   ├── rtpengine.conf
+│   └── rtpengine-daemon
+│
 ├── tests/
+│   └── README.md
+│
 └── documentation/
     └── images/
         ├── ims_core_network.jpeg
@@ -159,45 +288,73 @@ IMS-Core-Network/
         └── the_call.jpeg
 ```
 
-The files will include sanitized configurations, useful installation commands, verification procedures, test scripts and implementation notes.
+### Contenu des principaux dossiers
 
-## 6. Reproducing the Environment
+| Dossier | Contenu |
+|---|---|
+| `database/` | Scripts SQL et documentation des bases de données |
+| `dns/` | Fichiers de configuration Bind9 et zone DNS IMS |
+| `kamailio/` | Configurations des instances P-CSCF, I-CSCF et S-CSCF |
+| `pyhss/` | Fichiers du serveur HSS PyHSS |
+| `rtpengine/` | Configuration et fichiers associés à RTPengine |
+| `tests/` | Documentation des tests et résultats de validation |
+| `documentation/images/` | Captures d'écran et illustrations du projet |
 
-The objective is to make the implementation understandable and reproducible by other students, network engineers and telecommunications enthusiasts.
+## 8. Reproduction du projet
 
-The repository will progressively provide:
+Ce dépôt fournit les fichiers de configuration, les scripts SQL, les ressources des composants et les éléments de validation du laboratoire.
 
-1. Environment preparation.
-2. Required dependencies.
-3. Installation procedures.
-4. Component configuration.
-5. Service startup and verification.
-6. SIP signaling test procedures.
-7. Troubleshooting notes.
+Pour reproduire l'environnement, il est nécessaire de :
 
-The deployment targets Ubuntu 24.04 and does not rely on Docker.
+1. Disposer d'une installation Ubuntu 24.04.
+2. Récupérer le dépôt GitHub.
+3. Installer les dépendances nécessaires aux différents composants.
+4. Configurer MariaDB et préparer les bases de données à partir des fichiers SQL.
+5. Configurer Bind9 à partir des fichiers du dossier `dns/`.
+6. Installer et configurer les trois instances Kamailio.
+7. Installer et configurer PyHSS.
+8. Configurer les échanges Diameter entre les CSCF et PyHSS.
+9. Installer et configurer RTPengine.
+10. Adapter les paramètres propres à la machine utilisée.
+11. Démarrer les services et vérifier leur fonctionnement.
+12. Effectuer les tests d'enregistrement et de communication SIP.
 
-## 7. Scope and Limitations
+Les fichiers `README.md` présents dans les différents sous-dossiers apportent des informations complémentaires sur les composants concernés.
 
-This is a laboratory implementation intended for learning, experimentation and academic evaluation.
+Le déploiement n'utilise pas Docker : les services sont installés et exécutés directement sur Ubuntu.
 
-The current deployment runs in a virtualized Ubuntu environment. It is not presented as a production-ready IMS infrastructure.
+## 9. Limites et perspectives d'amélioration
 
-The media transport path still requires additional troubleshooting and validation.
+Le projet a permis de mettre en place les principales fonctions d'un cœur IMS et de vérifier plusieurs procédures essentielles, notamment l'enregistrement IMS-AKA et l'établissement de la signalisation SIP entre deux abonnés.
 
-Configuration files will be sanitized before publication to avoid exposing passwords, private keys, API credentials or other sensitive information.
+La principale fonctionnalité restant à finaliser concerne la transmission audio RTP de bout en bout.
 
-## 8. Project Objective
+Les perspectives d'amélioration sont donc :
 
-Beyond obtaining a working installation, this project has helped me explore the practical aspects of IMS architecture, SIP signaling, Diameter communication, subscriber management and the integration of open-source telecommunications components.
+- finaliser le transport audio entre Alice et Bob ;
+- approfondir l'analyse des échanges RTP ;
+- compléter les procédures de vérification ;
+- améliorer la documentation de reproduction ;
+- étendre les tests à d'autres scénarios IMS.
 
-It represents a practical step toward understanding how an IMS Core is assembled, configured, interconnected and tested.
+Ce laboratoire constitue un environnement pédagogique et expérimental. Il ne doit pas être considéré comme une infrastructure IMS prête pour une utilisation en production.
+
+## 10. Conclusion
+
+Ce projet a permis de déployer et d'intégrer plusieurs composants open source nécessaires à la mise en place d'un cœur de réseau IMS.
+
+L'utilisation de Kamailio, PyHSS, MariaDB, Bind9 et RTPengine a permis d'étudier concrètement les interactions entre les fonctions CSCF, le HSS, les bases de données et les mécanismes de signalisation.
+
+Les tests réalisés ont confirmé l'enregistrement des abonnés et le bon déroulement de la signalisation SIP entre Alice et Bob.
+
+La validation complète du transport audio reste une étape à poursuivre.
+
+Ce dépôt rassemble les fichiers de configuration, les ressources techniques et les éléments de validation associés au travail réalisé.
 
 ---
 
-**Project:** IMS Core Network Implementation  
-**Platform:** Ubuntu 24.04 LTS  
-**Core technologies:** Kamailio, PyHSS, RTPengine, Bind9 and MariaDB  
-**Deployment:** Virtualized Linux environment, without Docker
-
-*Built, configured and tested as a hands-on telecommunications project.*
+**Projet :** IMS Core Network  
+**Plateforme :** Ubuntu 24.04 LTS  
+**Technologies :** Kamailio 6.1.5, PyHSS, RTPengine, Bind9 et MariaDB  
+**Déploiement :** Machine virtuelle, installation native sans Docker  
+**Domaine IMS :** `ims.mnc001.mcc001.3gppnetwork.org`
